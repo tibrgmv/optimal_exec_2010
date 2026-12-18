@@ -3,8 +3,8 @@
 Alfonsi, Fruth & Schied (2010), *Optimal execution strategies in limit order books with general shape functions*,
 Quantitative Finance 10(2) ([arXiv 0708.1756](paper/0708.1756v3.pdf)).
 
-**The paper.** Buy X₀ shares by time T in N+1 market orders. Each order eats into a book of arbitrary shape f(x)
-and pushes the price up; between orders the book recovers at rate ρ. Either the eaten volume decays (Model 1) or
+**The paper.** Buy $X_0$ shares by time $T$ in $N+1$ market orders. Each order eats into a book of arbitrary shape
+$f(x)$ and pushes the price up; between orders the book recovers at rate $\rho$. Either the eaten volume decays (Model 1) or
 the price displacement does (Model 2). The optimum is a block, equal trades, a block.
 
 ## The result
@@ -23,10 +23,10 @@ cost). For that, the current book is a better guide than the model.
 
 ## 1. Does the paper reproduce?
 
-Setting of the paper's Figure 4: X₀ = 100,000, q = 5,000, ρ = 20, T = 1, N = 10, shapes f(x) = q/(1+|x|)^α.
+Setting of the paper's Figure 4: $X_0 = 100{,}000$, $q = 5{,}000$, $\rho = 20$, $T = 1$, $N = 10$, shapes $f(x) = q/(1+|x|)^{\alpha}$.
 
 - Theorems 4.1 and 5.1 match a search over all strategies to 0.001 share, for five shapes in both models.
-- Proposition 6.2 (permanent impact) reproduces only if the state D is the decaying part of the impact, not D as
+- Proposition 6.2 (permanent impact) reproduces only if the state $D$ is the decaying part of the impact, not $D$ as
   defined in the paper's equation (28).
 - Example 5.5: neither strategy named in the paper is optimal. They cost 14.08 and 9.33; the optimum costs 8.29.
 
@@ -34,14 +34,27 @@ Setting of the paper's Figure 4: X₀ = 100,000, q = 5,000, ρ = 20, T = 1, N = 
 
 ## 2. Power-law books in closed form
 
-Take f(x) = q|x|^k, so an order of size E moves the price by c·E^δ with δ = 1/(k+1). δ = 1 is the block book,
-δ = 1/2 the square-root law.
+Take a book where an order of size $E$ moves the price by $c\,E^{\delta}$. With $\delta = 1$ this is the block
+book, with $\delta = 1/2$ the square-root law.
 
-- **Models 1 and 2 are the same model.** If volume decays at rate ρ, displacement decays at rate δρ.
-- **The optimum has a formula.** With a = e^(−ρτ) and K = ((1 − a^(1+δ))/(1 − a))^(1/δ): first trade
-  ξ₀ = X₀ / (N(1−a) + K), middle trades (1−a)ξ₀, last trade (K − a)ξ₀.
-- **So does the cost.** In continuous time, cost = c·X₀^(1+δ) / (ρT + (1+δ)^(1/δ))^δ. Under the square-root law it
-  falls as (ρT)^(−1/2): splitting an order helps much less than in the block book.
+**Models 1 and 2 are the same model.** If volume decays at rate $\rho$, displacement decays at rate $\delta\rho$.
+
+**The optimum has a formula.** Let $\tau = T/N$ be the time between trades and
+
+$$a = e^{-\rho\tau}, \qquad K = \left(\frac{1 - a^{1+\delta}}{1 - a}\right)^{1/\delta}.$$
+
+| Trade | Size |
+|---|---|
+| First | $\xi_0 = \dfrac{X_0}{N(1-a) + K}$ |
+| Each of the middle ones | $(1-a)\,\xi_0$ |
+| Last | $(K-a)\,\xi_0$ |
+
+**So does the cost.** Trading continuously,
+
+$$\text{cost} = \frac{c\,X_0^{1+\delta}}{\left(\rho T + (1+\delta)^{1/\delta}\right)^{\delta}}.$$
+
+Under the square-root law the cost falls as $(\rho T)^{-1/2}$, not $(\rho T)^{-1}$: splitting an order helps much
+less than in the block book.
 
 We have not confirmed that this formula is new (see Limits).
 
@@ -53,8 +66,8 @@ We have not confirmed that this formula is new (see Limits).
 |---|---|
 | Block-book rule, which needs no shape at all | 0.00–0.19% |
 | The other model's optimum | 0.00–0.15% (11% in one corner case) |
-| Optimum for ρ twice too large / too small | up to 0.6% / up to 5% |
-| N+1 equal trades | 0.00–0.8% |
+| Optimum for $\rho$ twice too large / too small | up to 0.6% / up to 5% |
+| $N+1$ equal trades | 0.00–0.8% |
 
 The same order is forecast to cost 0.57 to 6.7 per share depending on shape and model.
 
@@ -71,7 +84,7 @@ that removed at least one price level, each compared with a quiet moment of the 
 | Immediate impact is read off the standing book | **Holds** | New best quote predicted exactly in 97.5–97.7% of cases |
 | The price then recovers | **Not within a minute** | After 1 minute the displacement is 90%, 135% and 103% of the initial move |
 | The other side of the book stays put | **Fails** | It follows within 1 ms and closes most of the spread within a minute |
-| Shape f is constant | **Fails** | Within a day, YDEX depth near the quote ranges from 0.09 to 1.2 of its mean |
+| Shape $f$ is constant | **Fails** | Within a day, YDEX depth near the quote ranges from 0.09 to 1.2 of its mean |
 | Model 1 or Model 2 | Cannot tell | The data violate what both models share |
 
 Red is the quote that was hit, blue the opposite quote. The spread closes because blue rises to red, not because
