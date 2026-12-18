@@ -1,0 +1,3 @@
+data/binance/
+__pycache__/
+results/study4/*.npz

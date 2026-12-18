@@ -1,0 +1,20 @@
+check,max abs error,note
+"Theorem 4.1, alpha=-2",0.0013218289204814937,"shares, order size ~1e4"
+"Theorem 5.1, alpha=-2",0.0005408794313552789,"shares, order size ~1e4"
+"Theorem 4.1, alpha=-1",0.0013178916342440061,"shares, order size ~1e4"
+"Theorem 5.1, alpha=-1",0.0012891225997009315,"shares, order size ~1e4"
+"Theorem 4.1, alpha=0",0.0012504873775469605,"shares, order size ~1e4"
+"Theorem 5.1, alpha=0",0.0012805206461052876,"shares, order size ~1e4"
+"Theorem 4.1, alpha=0.5",0.0013036601285421057,"shares, order size ~1e4"
+"Theorem 5.1, alpha=0.5",0.0012516630140453344,"shares, order size ~1e4"
+"Theorem 4.1, alpha=1",0.0012398024737194646,"shares, order size ~1e4"
+"Theorem 5.1, alpha=1",0.0011225285288674058,"shares, order size ~1e4"
+"Obizhaeva-Wang recursion vs (27), lambda=0.0/q",2.000888343900442e-11,
+"Obizhaeva-Wang recursion vs (27), lambda=0.5/q",2.000888343900442e-11,
+"Obizhaeva-Wang recursion vs (27), lambda=0.9/q",9.094947017729282e-11,
+Remark 7.1 closed form,-8.313654689118266e-07,
+Remark 4.4: N=20000 vs limit,2.285654220268043,limit 4570.6
+Remark 5.6: N=20000 vs limit,2.2311818355874493,limit 5412.1
+"Example 5.5 cost, root 7/2 of (21)",,14.083
+"Example 5.5 cost, paper's alternative 5/2",,9.333
+"Example 5.5 cost, numerical optimum",,8.294
