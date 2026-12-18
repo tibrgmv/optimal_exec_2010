@@ -1,133 +1,188 @@
-# Forecasting the cost of a split order from the pre-trade order book
+# Optimal execution in a limit order book with a general shape
 
-**How much of the cost of immediately taking displayed liquidity carries over to a sequence of
-smaller trades?** We estimate that difference from one order-book snapshot, the trade direction
-and an assumed total quantity. The correction helped mainly when executing immediately would
-move the average fill more than two ticks beyond the best quote.
+A replication, extension and empirical test of Alfonsi, Fruth & Schied (2010), *Optimal execution strategies in
+limit order books with general shape functions*, Quantitative Finance 10(2)
+([arXiv 0708.1756](paper/0708.1756v3.pdf)).
 
-On 23 later Moscow Exchange dates, mean absolute forecast error fell **8.8% across three stocks**
-(95% day interval 3.9% to 14.8%). This averages the percentage gains for YDEX, SFIN and GEMC
-with equal weight. Across all **34,405 runs** the error fell **4.5%**, from 0.388 to 0.371 basis
-points. The 10% target for the primary, equal-stock measure was missed. These are reductions in
-prediction error. We did not measure execution savings.
+**The paper.** Buy X₀ shares by time T in N+1 market orders. Each order eats into the book and pushes the price
+up; between orders the book refills at rate ρ. The book has an arbitrary density f(x) of shares at distance x from
+the best ask. "Refills" means either that the eaten volume decays exponentially (Model 1) or that the price
+displacement does (Model 2). In both, the optimum is a block, then equal trades, then a block.
 
-![Forecast error reductions and paired day intervals](results/study5/execution/forward.png)
+**What we did.** Rebuilt the paper from its formulas (120 lines), extended it inside the model, then checked its
+assumptions on Moscow Exchange order books.
 
-## What changes in the model
+| | Result |
+|---|---|
+| 1. Theorems, corollaries, figures | Reproduce. Two corrections to the paper's text |
+| **2. Power-law books** | **Models 1 and 2 are the same model. Strategy and cost in closed form** |
+| **3. Robustness, measured** | **The schedule hardly matters (≤ 0.2% of cost). The cost forecast does (up to 2.5× between models)** |
+| 4. Model 1 or 2, crypto trades | Inconclusive. Trade data without the book cannot tell |
+| **5. Assumptions, MOEX books** | **For a minute after a sweep the price does not come back; the other side of the book follows it. The book's shape is not constant** |
+| 6. Cost forecast, MOEX | The book you see beats a calibrated model by 2×. A learned correction adds 4.5% |
 
-[Alfonsi, Fruth and Schied (2010)](https://arxiv.org/abs/0708.1756) derive execution schedules
-given a book shape and a resilience law. Our [replication and book diagnostics](REPLICATION.md)
-found that the initial visible queues were a stronger cost benchmark than our fitted recovery
-models. We keep those queues and estimate the part of the immediate cost that tends to disappear
-over a short run. This gives a conditional cost forecast without choosing a recovery mode.
+---
 
-For an order of size Q, walk the actual ten levels. Write W for the volume-weighted distance
-of the fills from the best quote in ticks. If s is the spread, the immediate cost from mid is
-s/2 + W. The new estimate is
+## 1. Does the paper reproduce?
+
+Yes. Setting of Figure 4: X₀ = 100,000, q = 5,000, ρ = 20, T = 1, N = 10, shapes f(x) = q/(1+|x|)^α.
+
+- Theorems 4.1 and 5.1 match a numerical search over all strategies to 0.001 share, for five shapes in both models.
+- Proposition 6.2 (permanent impact) reproduces only if the state D is the decaying part of the impact, not D as
+  defined in the paper's equation (28).
+- Example 5.5: neither strategy named in the paper is optimal. They cost 14.08 and 9.33; the optimum costs 8.29.
+
+![](results/study1/figure4.png)
+
+[All checks](results/study1/checks.csv)
+
+## 2. Power-law books: one model, one formula
+
+Take f(x) = q|x|^k, so an order of size E moves the price by c·E^δ with δ = 1/(k+1). δ = 1 is the block book,
+δ = 1/2 the square-root law.
+
+**The two models coincide.** If volume decays at rate ρ, displacement decays at rate δρ. The paper compares them at
+the same ρ, which for these books compares two different recovery speeds.
+
+**Closed form.** With a = e^(−ρτ) and K = ((1 − a^(1+δ))/(1 − a))^(1/δ):
+
+- first trade ξ₀ = X₀ / (N(1−a) + K), middle trades (1−a)ξ₀, last trade (K − a)ξ₀
+- cost = (cost of one block) × (K / (N(1−a) + K))^δ
+- continuous time: cost = c·X₀^(1+δ) / (ρT + (1+δ)^(1/δ))^δ
+
+Under the square-root law the last block is 1.25 times the first, and cost falls as (ρT)^(−1/2), not (ρT)^(−1):
+splitting an order helps much less under concave impact.
+
+![](results/study2/power_law.png)
+
+[Checks against both theorems and the numerical optimum](results/study2/closed_form.csv)
+
+## 3. How robust is "robust"?
+
+The paper shows that optimal strategies look alike across shapes. We measured what a wrong choice costs.
+
+| Trade this instead of the optimum | Extra cost |
+|---|---|
+| Block-book rule, which needs no shape at all | 0.00–0.19% |
+| The other model's optimum | 0.00–0.15% (11% in one corner case) |
+| Optimum for ρ twice too large / too small | up to 0.6% / up to 5% |
+| N+1 equal trades | 0.00–0.8% |
+
+The **forecast** is another matter: the same order costs 0.57 to 6.7 per share depending on shape and model.
+What you need to know is the cost, not the schedule.
+
+![](results/study3/robustness.png)
+
+[Tables](results/study3/)
+
+## 4. Model 1 or Model 2? Crypto trades
+
+Inconclusive. Two months of Binance trades for BTC, ETH and SOL, without the order book, separate the two models by
+under 1 point of R². [Results](results/study4/) are kept for the record and should not be relied on.
+
+---
+
+## 5. Does a real book behave as the paper says?
+
+Ten-level MOEX order-book snapshots for YDEX, SFIN and GEMC, 113 million updates on 60 days, January–April 2025.
+Method fixed on the first 40 days; everything below is from the last 20. An event is a market order that removes
+at least one price level: 124,254 of them, each compared with a quiet moment of the same day, spread and queue.
+
+| Assumption of the paper | Verdict | Evidence |
+|---|---|---|
+| Immediate impact is read off the standing book | **Holds** | New best quote predicted exactly in 97.5–97.7% of sweeps |
+| The price then recovers | **Not within a minute** | After 1 minute displacement is 90%, 135% and 103% of the initial move |
+| The other side of the book stays put | **Fails** | It follows by 0.6, 1.1 and 4.3 ticks within 1 ms and closes most of the spread within a minute |
+| Shape f is constant | **Fails** | Within a day, YDEX depth near the quote ranges from 0.09 to 1.2 of its mean (10th to 90th percentile) |
+| Refill starts at the far end of the gap | Mostly | 78–83% of first refills |
+| One exponential describes recovery | **Fails** | On SFIN displacement grows after the sweep |
+| Model 1 or Model 2 | Cannot tell | The data violate what both models share |
+
+Red is the quote that was hit, blue the opposite quote, in ticks, against the time since the sweep. The spread
+closes because blue rises to red, not because red comes back.
+
+![](results/study5/recovery.png)
+
+**Reading.** The paper's book is a reservoir that refills at a fixed mid price. The books we see reprice: after a
+sweep, liquidity re-forms around the new price. Over the first minute impact behaves as
+permanent. Later the picture is unclear: by 30 minutes SFIN and GEMC have drifted back
+(17% and 13% left), YDEX has not (96%), and all three intervals are wide. In the few sweeps with no other trade for
+a minute around them, some recovery shows earlier (59% left on SFIN after a minute, 94 events).
+
+[Details, all nine assumptions and intervals](results/study5/README.md) · [Methods](studies/study5_methods.md) ·
+[Protocol](studies/study5_protocol.md)
+
+## 6. Does the model forecast cost?
+
+We took runs of at least three same-side trades at most a second apart, as a stand-in for a split order, and
+forecast the average price of each run from the book just before it. 34,405 runs on 23 later days (14 April–20 May
+2025), none used for fitting.
+
+| Forecast | Mean absolute error, bp |
+|---|---:|
+| Paper's Model 1, calibrated smooth shape | 0.864 |
+| Paper's Model 2, calibrated smooth shape | 0.875 |
+| Model 1 recovery on the actual queues | 0.395 |
+| Walk the actual queues, no recovery | 0.388 |
+| Walk the actual queues + learned correction | **0.371** |
+
+- **The current book matters, the recovery law does not.** Replacing the calibrated shape with the queues actually
+  displayed halves the error. Adding recovery on top makes it slightly worse.
+- **The learned correction is real but small.** A gradient-boosted model on ten features of the initial book lowers
+  the error by 4.5% (0.017 bp). With stocks weighted equally the gain is 8.8% [3.9, 14.8], below the 10% target set
+  in advance. It comes from orders that walk more than two ticks into the book (11.1%) and from the thinnest stock.
+  On two stocks the model never saw, it is 1.4% [−1.9, 3.4].
+
+[Details](results/study5/execution/README.md) · [Protocol](studies/execution_protocol.md)
+
+---
+
+## How far to trust this
+
+- **Studies 1–3** are computed inside the model and checked against a numerical optimiser. Solid.
+- **Study 5** is descriptive and careful: held-out days, intervals resampled by whole day, a placebo, a simulated
+  power check, and the nulls are reported. Its limits: ten levels only, no order IDs, one venue, three stocks. The
+  events are other people's orders, which are sent when the price is about to move anyway. So "the price does not
+  come back" is true of public sweeps; an order of ours may recover more, as the isolated sweeps hint. Volume "refill" numbers are distorted by
+  price drift (the placebo fails there) and are not used above.
+- **Study 6** does not test a split order. A run's total size is known only afterwards, and runs grow large
+  precisely when the book refills. The comparison between forecasts is fair; using the numbers as a pre-trade cost
+  estimate for your own order is not. Runs last seconds, so recovery had little chance to matter.
+- We could not rerun Studies 5–6 here: the raw MOEX data stay on the machine that holds them. The published tables
+  are consistent with the text, and the code's tests pass.
+
+## What is still open
+
+1. **A model where the book reprices.** Both quotes move and liquidity re-forms at the new price. The paper's
+   fixed-mid reservoir is the wrong picture; nobody has the optimal schedule for the right one with a general shape.
+2. **The same tests on your own parent orders.** Only they separate impact from information and make the cost
+   forecast usable.
+3. **Is the closed form of Study 2 new?** We could not read the companion paper of Hey, Bouchaud et al. (2023).
+   Check before claiming it.
+
+## Run
 
 ```
-predicted cost in ticks = s/2 + clip(W − (1 + W) g(X), 0, W)
-```
-
-The correction cannot remove the half spread and leaves orders inside the first queue unchanged.
-For example, if the best ask has 10 lots at 101 and the next 10 are at 103, an immediate purchase
-of 20 lots averages 102. The adjusted forecast lies between 101 and 102. Actual fills may fall
-outside those bounds. The estimator deliberately addresses overestimation by a static walk.
-
-We train one CatBoost median regression on (W − Y)/(1 + W), where Y is the signed realized
-average fill relative to the old best. Weighting by 1 + W restores absolute error in ticks.
-The ten inputs are W, spread, the first price gap, Q relative to depth at levels 1, 1–3 and
-1–10, distance to level 10, queues exhausted, W/(W+s), and fraction of the last touched queue
-used. No symbol, absolute price, realized duration, child quantities or subsequent quote enters X.
-
-## The forward test
-
-A run contains at least three consecutive same-direction trade groups separated by at most
-one second. Both initial sides must be complete and ordered, and the total size must fit the
-displayed side. We use 40 dates for development and 20 for model selection, then refit on all
-126,001 eligible runs from 9 January through 11 April 2025. All results below use **14 April
-through 20 May 2025**. No refit or symbol-specific normalization was applied to the two new stocks.
-
-| Stock | Test runs | Initial book MAE, bp | Corrected MAE, bp | Reduction, paired 95% interval |
-|---|---:|---:|---:|---:|
-| YDEX | 27,897 | 0.330 | 0.323 | 2.0% [0.8, 3.4] |
-| SFIN | 5,857 | 0.452 | 0.433 | 4.3% [−0.7, 11.1] |
-| GEMC | 651 | 2.317 | 1.849 | 20.2% [6.9, 37.2] |
-| MTSS, unseen | 12,494 | 0.380 | 0.373 | 1.9% [0.5, 3.8] |
-| BANE, unseen | 1,583 | 0.770 | 0.764 | 0.8% [−5.6, 4.5] |
-
-**Where it helps.** In the pre-specified group with W above two ticks, 2,966 runs on the original
-stocks, pooled MAE fell from 1.826 to 1.624 bp, or **11.1% [5.7, 16.8]**. For 13,585 runs with
-0 < W ≤ 2 the reduction was −0.03% [−0.13, 0.05]. The other 17,854 forecasts were identical by
-construction. The difference between the two positive-W groups was 11.1 percentage points
-[5.7, 16.9] in a supplementary paired comparison. These subgroup checks are descriptive.
-The two-tick boundary was fixed before scoring. It is not a fitted trading rule.
-
-**How much comes from detailed queues?** On the original stocks, pooled MAE was 0.389 bp for
-a constant multiplier, 0.385 for a learned recalibration of W alone and 0.381 for the same
-learner given W, spread and total size. The full correction beats the three-input control by
-2.7% [0.9, 4.9] pooled and 5.6% [0.3, 12.1] with stocks weighted equally.
-
-**Connection to the paper.** A supplementary comparison on exactly the same runs gives pooled
-MAE of 0.864 and 0.875 bp for our earlier smooth-book calibrations of Models 1 and 2. Substituting
-the actual initial queues into Model 1 brings it down to 0.395. The instantaneous walk scores
-0.388, and our correction scores 0.371. The AFS calculations have access to the realized child
-sizes and lags. The estimated gain attributable to our correction is the **0.017 bp** difference
-from the actual book [0.008, 0.029]. Most of the gap to the smooth models comes from using
-current depth. See the [paired comparison](results/study5/execution/reference.csv).
-
-## How far the result travels
-
-* **Dates.** Paired resampling uses 4,999 common date draws. With three-date blocks the primary
-  interval is [4.2%, 16.1%]. Pooled error was lower on 19 of 23 days. Dropping any one date
-  leaves a pooled gain of 3.7–5.0%. Removing the largest 1% of W per stock leaves 2.5% [0.8, 4.5].
-* **Selection.** An earlier spread comparison for 14–28 April influenced the choice of symbols.
-  On the remaining 13 dates the equal-stock estimate is 5.6% [−5.7, 11.4] and the pooled estimate
-  is 3.2% [0.7, 5.8]. GEMC has relatively few observations and strongly affects the primary result.
-* **Transfer.** On MTSS and BANE together, the equal-stock gain is 1.4% [−1.9, 3.4]. The
-  14,077 pooled runs improve by 1.7% [0.2, 3.4], mostly reflecting MTSS. The model does not
-  reliably beat the three-input control on these stocks. General transfer remains unproven.
-* **Interpretation.** These public prints have no parent IDs. We condition on observed total
-  size as if it were fixed before trading. The run definition and its total are known retrospectively.
-  Informational flow, other traders and selection can explain the correction. It does not identify a
-  causal refill rate or provide an optimal schedule. It is unsuitable for extrapolation beyond
-  ten levels. The confidence intervals condition on the trained model.
-
-[Protocol](studies/execution_protocol.md) · [Calendar](studies/execution_days.csv) ·
-[Forward scores](results/study5/execution/test_scores.csv) ·
-[Date totals](results/study5/execution/test_days.csv) ·
-[Sensitivity](results/study5/execution/sensitivity.csv) ·
-[Replication, assumptions and source audit](REPLICATION.md)
-
-## Reproduce locally
-
-The [input layout](studies/study5_sample.md) is the same for all five symbols. The new dates
-are listed in the execution calendar. The local export and model cache are ignored by Git.
-The secondary AFS check reads the earlier [calibration](results/study5/calibration.csv).
-The primary prediction needs only the initial ten-level snapshot, side and quantity.
-
-```bash
-python -m studies.execution_cost prepare fit
-python -m studies.execution_cost prepare validation
-python -m studies.execution_cost evaluate validation
-python -m studies.execution_cost prepare test
-python -m studies.execution_cost evaluate test
-python -m studies.execution_reference
-python -m studies.execution_checks
-python -m studies.execution_plot
+pip install -r requirements.txt
+python -m studies.study1_reproduce      # 15 s
+python -m studies.study2_power_law      # 5 s
+python -m studies.study3_robustness     # 10 s
 python -m unittest discover -s tests
 ```
 
-To score one order with the locally fitted model, supply an array of shape (2, 10, 2) with
-asks followed by bids, best first, each row a price in ticks and size in lots.
+Study 4 downloads 433 MB from Binance (`python -m afs.data`, then `studies.study4_recovery_mode`). Studies 5–6 need
+a local MOEX export linked as `data/moex`; commands are in the [detail](results/study5/README.md)
+[pages](results/study5/execution/README.md).
 
-```python
-from catboost import CatBoostRegressor
-from afs.execution import FEATURE_CACHE, quote
+## Layout
 
-model = CatBoostRegressor().load_model(str(FEATURE_CACHE / "walk.cbm"))
-forecast = quote(model, levels, side=1, quantity=20)  # +1 buy, −1 sell
 ```
-
-The returned fields are the estimated average price in ticks, cost from mid in bp and
-the static comparison in bp. See [the implementation](afs/execution.py).
+afs/core.py        the paper: shapes, cost, both theorems, numerical optimiser
+afs/book.py        MOEX snapshots: sweeps, matched controls, depth tracking
+afs/execution.py   run-cost forecast from the initial book
+afs/impact.py      recovery modes driven by public order flow (Study 4)
+studies/           one script per study, protocols and methods
+results/studyN/    tables and figures
+tests/             reductions to the paper's formulas, synthetic-book checks
+paper/             the paper
+```
