@@ -1,7 +1,5 @@
-data/binance/
 __pycache__/
-results/study4/*.npz
 
-# Local MOEX exports and intermediate data for Study 5
-/data/moex
-/cache/study5/
+# Local data and intermediate files
+/data/
+/cache/

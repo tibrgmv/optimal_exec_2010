@@ -1,5 +1,0 @@
-group,weight,drop_day_min,drop_day_max,positive_days,high_minus_low_pp,high_minus_low_pp_lo,high_minus_low_pp_hi
-core,pooled,3.74377027,5.0110971,19,11.0961096,5.70836696,16.8508259
-core,equal_stock,7.45724175,10.5932488,15,12.6105838,6.24852499,19.2653981
-transfer,pooled,1.25495927,2.13300609,15,7.6061792,1.36358688,13.2054095
-transfer,equal_stock,0.824874048,2.13855227,13,6.96663822,-0.629882532,12.0594959

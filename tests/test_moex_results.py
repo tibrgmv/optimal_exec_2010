@@ -5,13 +5,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-OUT = Path(__file__).resolve().parents[1] / "results/study5"
+OUT = Path(__file__).resolve().parents[1] / "results/study4"
 
 
 class TestOutputs(unittest.TestCase):
     def test_calendar(self):
         d = pd.read_csv(OUT / "days.csv")
-        calendar = pd.read_csv(OUT.parents[1] / "studies/study5_days.csv").set_index("date")
+        calendar = pd.read_csv(OUT.parents[1] / "studies/moex_days.csv").set_index("date")
         self.assertEqual(len(d), 180)
         for _, days in d.groupby("symbol"):
             self.assertEqual(days.day.tolist(), calendar.index.tolist())

@@ -8,15 +8,15 @@ import pyarrow.csv as pc
 import pyarrow.feather as pf
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / "cache/study5"
-OUT = ROOT / "results/study5"
+CACHE = ROOT / "cache/moex"
+OUT = ROOT / "results/study4"
 SYMS = ("YDEX", "SFIN", "GEMC")
 BOOK = [f"{s}{i}_{v}" for s in ("ask", "bid") for i in range(1, 11) for v in ("price", "volume")]
 TRADE = ["trade_dir", "trade_price", "trade_size"]
 
 
 def jobs(split):
-    with (ROOT / "studies/study5_days.csv").open() as f:
+    with (ROOT / "studies/moex_days.csv").open() as f:
         return [(s, r["date"]) for r in csv.DictReader(f) if r["split"] == split for s in SYMS]
 
 

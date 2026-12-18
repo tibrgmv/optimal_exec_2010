@@ -1,4 +1,4 @@
-"""Offline Study 5. Run from the repository root with python -m studies.study5_moex."""
+"""Offline Study 4. Run from the repository root with python -m studies.study4_moex."""
 
 import argparse
 from multiprocessing import Pool
